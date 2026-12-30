@@ -1,4 +1,4 @@
-const CACHE_NAME = "lingodeck-v2";
+const CACHE_NAME = "lingodeck-v3";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (e) => {
