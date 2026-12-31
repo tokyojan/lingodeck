@@ -48,7 +48,7 @@
       --radius-lg: 22px;
       --radius-md: 14px;
       --radius-sm: 10px;
-      --safe-top: max(env(safe-area-inset-top, 0px), 12px);
+      --safe-top: max(calc(env(safe-area-inset-top, 0px) + 8px), 14px);
       --safe-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
     }
 
@@ -296,7 +296,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #08080a;
+      background: var(--bg);
       overflow: hidden;
     }
 
@@ -310,12 +310,36 @@
       width: 100%;
       height: 100%;
       height: var(--app-h, 100dvh);
-      background: #08080a;
+      background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow: hidden;
       overscroll-behavior: none;
+    }
+
+    /* iOS Home-Screen Standalone PWA: own the full physical screen edge-to-edge (avoids WebKit's shortened visualViewport bottom gap) */
+    @media (max-width: 519px) and (display-mode: standalone) {
+      html, body {
+        height: 100vh;
+        height: 100lvh;
+      }
+      body {
+        bottom: 0;
+        height: var(--app-h, 100lvh);
+      }
+    }
+
+    @media (max-width: 519px) {
+      html.ios-standalone,
+      html.ios-standalone body {
+        height: 100vh;
+        height: 100lvh;
+      }
+      html.ios-standalone body {
+        bottom: 0;
+        height: var(--app-h, 100lvh);
+      }
     }
 
     /* App Shell — exact full visible viewport on iPhone 18 Pro (402x874), centered phone frame on desktop */
@@ -4277,13 +4301,32 @@
         navigator.storage.persist().catch(() => {});
       }
 
+      function isStandalonePWA() {
+        return window.navigator.standalone === true ||
+          (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+      }
+
       function syncViewportHeight() {
+        const standalone = isStandalonePWA();
+        document.documentElement.classList.toggle("ios-standalone", standalone);
         const vv = window.visualViewport;
-        const h = (vv && vv.height) ? vv.height : window.innerHeight;
-        if (h && window.innerWidth < 520) {
-          document.documentElement.style.setProperty("--app-h", Math.round(h) + "px");
-        } else {
+        const vvh = (vv && vv.height) ? vv.height : window.innerHeight;
+
+        if (window.innerWidth >= 520) {
           document.documentElement.style.removeProperty("--app-h");
+        } else if (standalone) {
+          // In iOS standalone PWA with viewport-fit=cover, visualViewport.height can be ~60-80px shorter
+          // than the physical screen, leaving an unused black bar at the bottom. Only clamp --app-h when
+          // the soft keyboard is actually open (< 72% of screen height); otherwise let 100lvh / bottom:0 fill edge-to-edge.
+          const screenH = Math.max(window.screen ? window.screen.height : 0, window.innerHeight || 0);
+          const keyboardOpen = vvh && screenH && (vvh < screenH * 0.72);
+          if (keyboardOpen) {
+            document.documentElement.style.setProperty("--app-h", Math.round(vvh) + "px");
+          } else {
+            document.documentElement.style.removeProperty("--app-h");
+          }
+        } else if (vvh) {
+          document.documentElement.style.setProperty("--app-h", Math.round(vvh) + "px");
         }
         if (PLAYFUL_THEME_IDS.has(getActiveThemeId())) resizeBgCanvas();
       }

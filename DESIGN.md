@@ -100,31 +100,24 @@ All user progress is stored under a single key: **`lingodeck_state_v1`**.
 
 ## 4. iOS Viewport & Safe-Area Layout Model
 
-### Root Cause of the iPhone Bottom Cut-Off Bug
-In earlier versions, `index.html` included:
-```css
-@media (display-mode: standalone) {
-  html, body { height: 100vh !important; }
-}
-```
-On iOS Safari and Home-Screen standalone PWAs with `viewport-fit=cover`, `100vh` resolves to the **large viewport height** (ignoring dynamic browser chrome and conflicting with `visualViewport`), and `!important` overrode `--app-h` (`window.visualViewport.height`). Combined with `position: fixed; inset: 0` on both `html` and `body` and `.flashcard { min-height: 230px }`, the bottom navigation bar (`.bottom-nav`) and grading buttons (`.grade-area`) were pushed below the visible screen on iPhones.
+### Root Cause of the iPhone Unused Bottom Band
+In iOS Home-Screen standalone PWA mode (`navigator.standalone === true` / `display-mode: standalone`) with `viewport-fit=cover` and `apple-mobile-web-app-status-bar-style: black-translucent`, WebKit reports `window.visualViewport.height` and `window.innerHeight` roughly **60–80 pt shorter** than the physical screen (omitting the status bar / home-indicator delta). Clamping `body` to `--app-h: <visualViewport.height>px` stopped `.app-shell` and `.bottom-nav` ~80 pt above the bottom edge of the iPhone 18 Pro screen, leaving an unused black band below the tab bar.
 
 ### Fixed Layout Architecture
-1. **Viewport sizing:**
-   - Removed the `@media (display-mode: standalone) { height: 100vh !important; }` override completely.
-   - `html` is locked to `height: 100%; overflow: hidden;`, while `body` is `position: fixed; inset: 0; height: var(--app-h, 100dvh); overflow: hidden; overscroll-behavior: none;`.
-   - `syncViewportHeight()` sets `--app-h` to `Math.round(window.visualViewport.height) + "px"` on narrow viewports (`< 520px`), listening to `resize`, `orientationchange` (with a 150 ms follow-up tick for iOS async layout settle), and `visualViewport` `resize`/`scroll` events.
-   - On desktop (`@media (min-width: 520px)`), `body` resets to `position: static; height: auto; min-height: 100dvh;` and `.app-shell` renders as a centered `min(874px, 95dvh)` phone frame.
-2. **Flexbox containment & safe areas:**
+1. **Standalone PWA vs. Safari Browser Viewport Sizing:**
+   - **Standalone PWA (`max-width: 519px` + `(display-mode: standalone)` / `html.ios-standalone`):** `html, body` use `height: 100vh; height: 100lvh;` with `body { position: fixed; top: 0; left: 0; right: 0; bottom: 0; height: var(--app-h, 100lvh); }`. `syncViewportHeight()` removes `--app-h` unless the soft keyboard is actually open (`visualViewport.height < screen.height * 0.72`), so `.app-shell` and `.bottom-nav` extend 100% edge-to-edge behind the Home Indicator.
+   - **iOS Safari (with dynamic browser chrome):** `syncViewportHeight()` sets `--app-h` to `Math.round(window.visualViewport.height) + "px"`, listening to `resize`, `orientationchange` (with a 150 ms follow-up tick), and `visualViewport` `resize`/`scroll` events.
+   - **Desktop (`@media (min-width: 520px)`):** `body` resets to `position: static; height: auto; min-height: 100dvh;` and `.app-shell` renders as a centered `min(874px, 95dvh)` phone frame.
+2. **Flexbox Containment & Safe Areas:**
    - `.app-shell` is a `height: 100%` column flex container: `.top-bar` (`flex-shrink: 0`, top padding `--safe-top`) → `.main-view` (`flex: 1; min-height: 0; overflow-y: auto;`) → `.bottom-nav` (`flex-shrink: 0`, bottom padding `--safe-bottom`).
+   - `--safe-top` uses `max(calc(env(safe-area-inset-top, 0px) + 8px), 14px)` so the header cleanly clears the Dynamic Island and iOS status-bar edge blur; `--safe-bottom` uses `max(env(safe-area-inset-bottom, 0px), 12px)` so tab icons sit cleanly above the Home Indicator while `.bottom-nav`'s translucent background fills to the physical bottom edge.
    - `.flashcard` uses `flex: 1; min-height: 150px; overflow-y: auto;` so long cards scroll internally rather than pushing `.grade-area` or `.bottom-nav` off-screen.
-   - `--safe-top` and `--safe-bottom` use `max(env(safe-area-inset-*, 0px), 12px)` so content clears the Dynamic Island and Home Indicator on iPhone 18 Pro and older notched/non-notched iPhones alike.
 
 ---
 
 ## 5. Service Worker & Caching Strategy (`sw.js`)
 
-- **Cache version:** `lingodeck-v6` (older caches such as `lingodeck-v5` are purged on `activate`).
+- **Cache version:** `lingodeck-v7` (older caches such as `lingodeck-v6` and `lingodeck-v5` are purged on `activate`).
 - **Precached assets:** `./`, `./index.html`, `./manifest.json`, `./icon.svg`, `./icon-180.png`, and all three `data/*.json` files.
 - **Fetch routing:**
   - **HTML & JSON (`navigate`, `.html`, `.json`, `/`):** Network-first with cache update on 200 OK, falling back to cache when offline. This ensures vocabulary expansions and layout fixes take effect immediately on reload without sacrificing offline reliability.
