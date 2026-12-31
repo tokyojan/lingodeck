@@ -1,7 +1,7 @@
 {
-  "name": "LingoDeck — Multi-Language FSRS Flashcards",
+  "name": "LingoDeck — FSRS Flashcards",
   "short_name": "LingoDeck",
-  "description": "Free offline-ready FSRS-5 flashcard PWA for Taiwanese Mandarin, Dutch, and English, optimized for iPhone Pro.",
+  "description": "Multilingual FSRS-5 spaced repetition flashcards for Taiwanese Mandarin, Dutch, and Italian-English.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -9,6 +9,12 @@
   "background_color": "#121212",
   "theme_color": "#121212",
   "icons": [
+    {
+      "src": "./icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",

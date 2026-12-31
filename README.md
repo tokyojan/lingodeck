@@ -1,23 +1,39 @@
-# LingoDeck — Multi-Language FSRS-5 Flashcards (iPhone 18 Pro PWA)
+# LingoDeck — Multi-Language FSRS-5 Flashcards PWA
 
-A free, offline-ready, extensible Anki-style spaced-repetition flashcard PWA built for GitHub Pages and iOS **Add to Home Screen** (`402×874` iPhone 18 Pro viewport with Dynamic Island & Home Indicator safe areas).
+**LingoDeck** is an offline-first, mobile-optimized spaced-repetition flashcard Progressive Web App built for iPhone (Safari & Home-Screen standalone mode) and desktop browsers, powered by **FSRS-5**.
 
-## Included Language Profiles
-1. **English → Taiwanese Mandarin (`en-zh-tw`)** — TOCFL / TBCL 2026 (`Novice` to `B1-B2`):
-   - Spoken/Pinyin-first learning with Pleco tone colors, Tap-Hanzi peek, and Hanzi-first modes.
-   - **Taipei Anki-inspired card back**: Large Traditional Hanzi (`繁體中文`), clickable **Bopomofo (`ㄅㄆㄇ`)** with interactive **3-Tab Zhuyin Guide** (*This Card* syllable breakdown, *How It Works* + 5 SVG tone contours, *All 37* audio soundboard), character-by-character **Word Breakdown**, `🔊 Listen` + `🐢 Slow 0.7x` Taiwan Mandarin (`zh-TW`) voice bar, Pinyin-first **Everyday Example** with `漢` character toggle, **24-Radical Spotlight** with tap-to-hear examples, and Taiwan vs. Mainland usage notes.
-2. **English → Dutch (`en-nl`)** — CEFR `A1–B2`:
-   - **Italian Baby App theme engine**: Defaults to 🦷 **Dentist & Teeth** with frosted-glass translucent cards, Georgia serif typography, full-screen animated background canvas (glossy raining molar teeth & themed floating emojis), and a top-right single-icon floating 8-theme picker (`🦷`, `🥞`, `🐒`, `🥟`, `🍈`, `🐵`, `🐱`, `👃`).
-   - Color-coded `de`/`het` article badges, separable verbs, and Dutch modal particles (`even`, `wel`, `toch`, `gewoon`, `maar`, `hoor`).
-3. **Italian → English (`it-en`)** — CEFR `A1–B2`:
-   - IPA pronunciation, Italian false-friend warnings, and phrasal verb tags.
+## Vocabulary Corpus (3,091 Curated Words)
 
-## Core Engine
-- **FSRS-5** (19-parameter open-spaced-repetition algorithm) with configurable retention target (85% / 90% / 95%).
-- **Optional 8-question Adaptive Placement Test** per language + manual level override.
-- **6 Daily-Life Thematic Decks** + Smart Interleaved Mix, Custom Card Creator, and JSON Backup/Restore.
+Vocabulary is externalized into per-language JSON files under `data/` and precached by the Service Worker for full offline study:
 
-## Deploy on GitHub Pages
-1. Upload all files in this folder to your GitHub repository (e.g. `https://github.com/tokyojan/lingodeck`).
-2. Go to **Settings → Pages → Deploy from a branch (`main` / `root`)**.
-3. Open on iPhone Safari → **Share → Add to Home Screen**.
+| Language Pair | File | Words | Levels | Highlights |
+|---|---|---|---|---|
+| 🇬🇧 → 🇹🇼 **Taiwanese Mandarin** | `data/en-zh-tw.json` | **1,010** | Novice – B1-B2 (TOCFL / TBCL) | Tone-colored Pinyin, Bopomofo (ㄅㄆㄇㄈ), character breakdowns, Taiwan-specific usage |
+| 🇬🇧 → 🇳🇱 **Dutch (Nederlands)** | `data/en-nl.json` | **1,008** | CEFR A1 – B2 | `de`/`het` article badges, separable verbs, modal particles, playful animated themes |
+| 🇮🇹 ↔ 🇬🇧 **Italian – English** | `data/it-en.json` | **1,073** | CEFR A1 – B2 | IPA pronunciation, false friends, phrasal verbs, idiomatic usage |
+
+All three languages are organized into **12 daily-life decks** (*Morning, Commute, Work, Restaurant, Kitchen, Fitness, Evening, Home, Shopping, Weather, Health, Social*) and support **bidirectional study** (`L2 → L1` and `L1 → L2`) with independent FSRS-5 memory states.
+
+## Key Features
+
+- **FSRS-5 Spaced Repetition:** Adaptive stability/difficulty scheduling with configurable desired retention (default 90%) and 4-button grading (*Again, Hard, Good, Easy*).
+- **iPhone-First Fullscreen Layout:** Dynamic `visualViewport` height synchronization (`--app-h`), `viewport-fit=cover` safe-area insets for Dynamic Island & Home Indicator, and zero bottom cut-off in both Safari and standalone PWA mode.
+- **Offline-First PWA:** Service Worker (`lingodeck-v6`) precaches the app shell, icons (`icon.svg` + `icon-180.png`), and all 3,091 words in `data/*.json`.
+- **Web Speech TTS:** Built-in pronunciation playback (`zh-TW`, `nl-NL`, `en-US`) with slow/normal speed toggle.
+- **100% Local & Portable:** Progress is saved in `localStorage` (`lingodeck_state_v1`) with JSON export/import backups and custom card creation.
+
+## Running Locally
+
+Because vocabulary is loaded via `fetch("./data/*.json")`, serve the folder over HTTP rather than opening `index.html` via `file://`:
+
+```bash
+cd lingodeck
+python3 -m http.server 8000
+# Open http://localhost:8000
+```
+
+On iPhone, open the deployed GitHub Pages URL in Safari and tap **Share → Add to Home Screen** for full-screen standalone mode.
+
+## Architecture & Design
+
+See **[DESIGN.md](./DESIGN.md)** for full architecture documentation, JSON schemas, FSRS-5 state invariants, iOS viewport layout details, and instructions for adding a new language.
